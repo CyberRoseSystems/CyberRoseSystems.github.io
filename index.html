@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SECURE ACCESS // SYS_AUTH</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --green: #00ff41;
+    --green-dim: #00cc33;
+    --green-dark: #003b0d;
+    --green-glow: rgba(0, 255, 65, 0.15);
+    --bg: #020b02;
+    --panel: rgba(0, 20, 5, 0.85);
+    --red: #ff2222;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--green);
+    font-family: 'Share Tech Mono', monospace;
+    overflow: hidden;
+    cursor: crosshair;
+  }
+
+  /* ── MATRIX RAIN ── */
+  #matrix-canvas {
+    position: fixed;
+    inset: 0;
+    opacity: 0.18;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── SCANLINES ── */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.08) 2px,
+      rgba(0,0,0,0.08) 4px
+    );
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  /* ── SCREEN FLICKER ── */
+  @keyframes flicker {
+    0%,100% { opacity: 1; }
+    92% { opacity: 1; }
+    93% { opacity: 0.85; }
+    94% { opacity: 1; }
+    96% { opacity: 0.9; }
+    97% { opacity: 1; }
+  }
+  body { animation: flicker 8s infinite; }
+
+  /* ── CORNER DECORATIONS ── */
+  .corner {
+    position: fixed;
+    width: 60px;
+    height: 60px;
+    z-index: 10;
+    pointer-events: none;
+  }
+  .corner::before, .corner::after {
+    content: '';
+    position: absolute;
+    background: var(--green);
+  }
+  .corner::before { width: 2px; height: 100%; }
+  .corner::after  { width: 100%; height: 2px; }
+  .corner.tl { top: 16px; left: 16px; }
+  .corner.tl::before { top: 0; left: 0; }
+  .corner.tl::after  { top: 0; left: 0; }
+  .corner.tr { top: 16px; right: 16px; }
+  .corner.tr::before { top: 0; right: 0; }
+  .corner.tr::after  { top: 0; right: 0; }
+  .corner.bl { bottom: 16px; left: 16px; }
+  .corner.bl::before { bottom: 0; left: 0; }
+  .corner.bl::after  { bottom: 0; left: 0; }
+  .corner.br { bottom: 16px; right: 16px; }
+  .corner.br::before { bottom: 0; right: 0; }
+  .corner.br::after  { bottom: 0; right: 0; }
+
+  /* ── STATUS BAR ── */
+  .status-bar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    padding: 6px 24px;
+    font-size: 10px;
+    display: flex;
+    justify-content: space-between;
+    color: var(--green-dim);
+    z-index: 50;
+    border-bottom: 1px solid rgba(0,255,65,0.1);
+    background: rgba(0,10,2,0.6);
+  }
+  .status-bar .blink {
+    animation: blink 1.1s step-end infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* ── LOGIN PANEL ── */
+  #login-screen {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--green-dim);
+    box-shadow: 0 0 40px var(--green-glow), inset 0 0 30px rgba(0,255,65,0.03);
+    width: 420px;
+    padding: 40px 44px;
+    position: relative;
+  }
+
+  .panel::before {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border: 1px solid rgba(0,255,65,0.08);
+    pointer-events: none;
+  }
+
+  .panel-header {
+    text-align: center;
+    margin-bottom: 36px;
+  }
+
+  .panel-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    text-shadow: 0 0 20px var(--green), 0 0 40px rgba(0,255,65,0.4);
+    margin-bottom: 8px;
+  }
+
+  .panel-sub {
+    font-size: 10px;
+    color: var(--green-dim);
+    letter-spacing: 3px;
+    opacity: 0.7;
+  }
+
+  .divider {
+    width: 100%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--green-dim), transparent);
+    margin: 12px 0 28px;
+  }
+
+  .field-label {
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--green-dim);
+    margin-bottom: 6px;
+    display: block;
+  }
+
+  .field-wrap {
+    position: relative;
+    margin-bottom: 22px;
+  }
+
+  .field-wrap::before {
+    content: '>';
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--green);
+    font-size: 13px;
+    pointer-events: none;
+  }
+
+  input[type="text"], input[type="password"] {
+    width: 100%;
+    background: rgba(0, 255, 65, 0.04);
+    border: 1px solid rgba(0,255,65,0.3);
+    color: var(--green);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 14px;
+    padding: 12px 12px 12px 30px;
+    outline: none;
+    letter-spacing: 2px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  input:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 15px rgba(0,255,65,0.2), inset 0 0 10px rgba(0,255,65,0.05);
+  }
+
+  input::placeholder { color: rgba(0,255,65,0.25); letter-spacing: 1px; }
+
+  .error-msg {
+    font-size: 11px;
+    color: var(--red);
+    letter-spacing: 2px;
+    margin-top: -14px;
+    margin-bottom: 16px;
+    min-height: 16px;
+    text-shadow: 0 0 8px rgba(255,34,34,0.5);
+  }
+
+  .btn-login {
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--green);
+    color: var(--green);
+    font-family: 'Orbitron', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 5px;
+    padding: 14px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+
+  .btn-login::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--green);
+    transform: translateX(-101%);
+    transition: transform 0.25s ease;
+    z-index: -1;
+  }
+
+  .btn-login:hover {
+    color: #020b02;
+    box-shadow: 0 0 25px rgba(0,255,65,0.5);
+  }
+  .btn-login:hover::before { transform: translateX(0); }
+  .btn-login:active { transform: scale(0.98); }
+
+  .footer-text {
+    text-align: center;
+    font-size: 9px;
+    color: rgba(0,255,65,0.25);
+    letter-spacing: 2px;
+    margin-top: 28px;
+  }
+
+  /* ── LOADING SCREEN ── */
+  #loading-screen {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+  }
+
+  #loading-screen.active { display: flex; }
+
+  .load-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 13px;
+    letter-spacing: 8px;
+    color: var(--green-dim);
+    margin-bottom: 40px;
+    text-transform: uppercase;
+  }
+
+  .load-main {
+    font-family: 'Orbitron', monospace;
+    font-size: 28px;
+    font-weight: 900;
+    letter-spacing: 6px;
+    text-shadow: 0 0 30px var(--green), 0 0 60px rgba(0,255,65,0.3);
+    margin-bottom: 10px;
+  }
+
+  .load-dots {
+    display: inline-block;
+    width: 28px;
+    text-align: left;
+    animation: dots 1.4s steps(4, end) infinite;
+  }
+  @keyframes dots {
+    0%   { content: ''; }
+    25%  { content: '.'; }
+    50%  { content: '..'; }
+    75%  { content: '...'; }
+    100% { content: ''; }
+  }
+
+  .load-bar-wrap {
+    width: 360px;
+    height: 2px;
+    background: rgba(0,255,65,0.1);
+    margin: 32px 0 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .load-bar {
+    height: 100%;
+    background: var(--green);
+    box-shadow: 0 0 12px var(--green);
+    width: 0%;
+    animation: loadbar 3.2s ease-in-out forwards;
+  }
+  @keyframes loadbar { 0% {width:0%} 60% {width:72%} 85% {width:88%} 100% {width:100%} }
+
+  .load-log {
+    width: 360px;
+    font-size: 11px;
+    color: var(--green-dim);
+    letter-spacing: 1px;
+    line-height: 1.9;
+    opacity: 0.7;
+    height: 130px;
+    overflow: hidden;
+  }
+
+  .log-line {
+    opacity: 0;
+    animation: fadein 0.3s forwards;
+  }
+  @keyframes fadein { to { opacity: 1; } }
+
+  .log-ok   { color: var(--green); }
+  .log-warn { color: #ffcc00; }
+
+  /* ── DASHBOARD (stub) ── */
+  #dashboard {
+    position: fixed;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 300;
+    font-family: 'Orbitron', monospace;
+    text-align: center;
+  }
+  #dashboard.active { display: flex; }
+  #dashboard h1 {
+    font-size: 36px;
+    font-weight: 900;
+    letter-spacing: 10px;
+    text-shadow: 0 0 40px var(--green), 0 0 80px rgba(0,255,65,0.4);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%,100% { text-shadow: 0 0 40px var(--green), 0 0 80px rgba(0,255,65,0.3); }
+    50%     { text-shadow: 0 0 60px var(--green), 0 0 120px rgba(0,255,65,0.6); }
+  }
+  #dashboard p {
+    margin-top: 18px;
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--green-dim);
+    opacity: 0.6;
+  }
+  .logout-btn {
+    margin-top: 40px;
+    background: transparent;
+    border: 1px solid rgba(0,255,65,0.4);
+    color: var(--green-dim);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    padding: 10px 24px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .logout-btn:hover { border-color: var(--green); color: var(--green); }
+</style>
+</head>
+<body>
+
+<canvas id="matrix-canvas"></canvas>
+
+<div class="corner tl"></div>
+<div class="corner tr"></div>
+<div class="corner bl"></div>
+<div class="corner br"></div>
+
+<div class="status-bar">
+  <span>SYS_AUTH v4.1.7 // ENCRYPTED CHANNEL</span>
+  <span id="clock">--:--:--</span>
+  <span>NODE: 192.168.0.<span class="blink">█</span></span>
+</div>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">SYSTEM ACCESS</div>
+      <div class="panel-sub">AUTHENTICATION REQUIRED</div>
+      <div class="divider"></div>
+    </div>
+
+    <label class="field-label">// IDENTIFIER</label>
+    <div class="field-wrap">
+      <input type="text" id="username" placeholder="enter username" autocomplete="off" spellcheck="false">
+    </div>
+
+    <label class="field-label">// PASSKEY</label>
+    <div class="field-wrap">
+      <input type="password" id="password" placeholder="enter password" autocomplete="off">
+    </div>
+
+    <div class="error-msg" id="error-msg"></div>
+
+    <button class="btn-login" onclick="attemptLogin()">AUTHENTICATE</button>
+
+    <div class="footer-text">UNAUTHORIZED ACCESS IS MONITORED AND PROSECUTED &nbsp;|&nbsp; SEC-TLS-256</div>
+  </div>
+</div>
+
+<!-- LOADING -->
+<div id="loading-screen">
+  <div class="load-title">// SECURE TUNNEL</div>
+  <div class="load-main">CONNECTING TO SERVER<span class="load-dots" id="load-dots"></span></div>
+  <div class="load-bar-wrap"><div class="load-bar"></div></div>
+  <div class="load-log" id="load-log"></div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+  <h1>ACCESS GRANTED</h1>
+  <p>WELCOME BACK, OPERATOR</p>
+  <button class="logout-btn" onclick="logout()">[ DISCONNECT ]</button>
+</div>
+
+<script>
+// ── CREDENTIALS ──
+const VALID_USER = 'admin';
+const VALID_PASS = 'hacker123';
+
+// ── CLOCK ──
+function updateClock() {
+  document.getElementById('clock').textContent = new Date().toTimeString().slice(0,8);
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ── MATRIX RAIN ──
+(function() {
+  const canvas = document.getElementById('matrix-canvas');
+  const ctx = canvas.getContext('2d');
+  let cols, drops;
+  const chars = 'アイウエオカキクケコサシスセソタチツテトナニヌネノ01アイウエ10ABCDEF0123456789<>{}[]|';
+
+  function init() {
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+    cols = Math.floor(canvas.width / 16) + 1;
+    drops = Array(cols).fill(1).map(() => Math.random() * -50);
+  }
+
+  function draw() {
+    ctx.fillStyle = 'rgba(2, 11, 2, 0.05)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#00ff41';
+    ctx.font = '14px Share Tech Mono';
+    for (let i = 0; i < cols; i++) {
+      const ch = chars[Math.floor(Math.random() * chars.length)];
+      ctx.fillText(ch, i * 16, drops[i] * 16);
+      if (drops[i] * 16 > canvas.height && Math.random() > 0.975) drops[i] = 0;
+      drops[i]++;
+    }
+  }
+
+  init();
+  window.addEventListener('resize', init);
+  setInterval(draw, 45);
+})();
+
+// ── DOTS ANIMATION ──
+(function() {
+  const el = document.getElementById('load-dots');
+  let i = 0;
+  setInterval(() => { el.textContent = ['', '.', '..', '...'][i++ % 4]; }, 420);
+})();
+
+// ── LOGIN ──
+function attemptLogin() {
+  const u = document.getElementById('username').value.trim();
+  const p = document.getElementById('password').value;
+  const err = document.getElementById('error-msg');
+
+  if (!u || !p) {
+    err.textContent = '! FIELDS CANNOT BE EMPTY';
+    shakePanel(); return;
+  }
+  if (u !== VALID_USER || p !== VALID_PASS) {
+    err.textContent = '! ACCESS DENIED — INVALID CREDENTIALS';
+    shakePanel(); return;
+  }
+  err.textContent = '';
+  showLoading();
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.getElementById('login-screen').style.display !== 'none') {
+    attemptLogin();
+  }
+});
+
+function shakePanel() {
+  const panel = document.querySelector('.panel');
+  panel.style.animation = 'none';
+  panel.style.transform = 'translateX(-6px)';
+  setTimeout(() => { panel.style.transform = 'translateX(6px)'; }, 80);
+  setTimeout(() => { panel.style.transform = 'translateX(-4px)'; }, 160);
+  setTimeout(() => { panel.style.transform = 'translateX(0)'; }, 240);
+}
+
+// ── LOADING ──
+const logLines = [
+  { t: 400,  cls: '',        msg: '> initializing secure handshake...' },
+  { t: 700,  cls: 'log-ok',  msg: '> [OK] TLS-256 certificate verified' },
+  { t: 1050, cls: '',        msg: '> establishing encrypted tunnel...' },
+  { t: 1400, cls: 'log-ok',  msg: '> [OK] SSH keys exchanged' },
+  { t: 1750, cls: '',        msg: '> authenticating credentials...' },
+  { t: 2100, cls: 'log-ok',  msg: '> [OK] identity confirmed' },
+  { t: 2450, cls: '',        msg: '> mounting remote filesystem...' },
+  { t: 2750, cls: 'log-warn',msg: '> [WARN] latency 142ms — rerouting' },
+  { t: 3000, cls: 'log-ok',  msg: '> [OK] node selected: ALPHA-7' },
+  { t: 3300, cls: 'log-ok',  msg: '> [OK] connection established' },
+];
+
+function showLoading() {
+  document.getElementById('login-screen').style.display = 'none';
+  const ls = document.getElementById('loading-screen');
+  ls.classList.add('active');
+
+  const log = document.getElementById('load-log');
+  logLines.forEach(({ t, cls, msg }) => {
+    setTimeout(() => {
+      const line = document.createElement('div');
+      line.className = 'log-line ' + cls;
+      line.textContent = msg;
+      log.appendChild(line);
+    }, t);
+  });
+
+  setTimeout(() => {
+    ls.classList.remove('active');
+    document.getElementById('dashboard').classList.add('active');
+  }, 3800);
+}
+
+// ── LOGOUT ──
+function logout() {
+  document.getElementById('dashboard').classList.remove('active');
+  document.getElementById('username').value = '';
+  document.getElementById('password').value = '';
+  document.getElementById('load-log').innerHTML = '';
+  document.getElementById('login-screen').style.display = '';
+}
+</script>
+</body>
+</html>
