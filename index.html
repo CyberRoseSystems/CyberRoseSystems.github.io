@@ -6,575 +6,599 @@
 <title>SECURE ACCESS // SYS_AUTH</title>
 <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --g:#00ff41;--gd:#00cc33;--gg:rgba(0,255,65,.15);--bg:#020b02;
+  --panel:rgba(0,18,4,.9);--red:#ff2222;--yellow:#ffcc00;--cyan:#00eeff;
+}
+html,body{height:100%;background:var(--bg);color:var(--g);font-family:'Share Tech Mono',monospace;overflow:hidden;cursor:crosshair}
 
-  :root {
-    --green: #00ff41;
-    --green-dim: #00cc33;
-    --green-dark: #003b0d;
-    --green-glow: rgba(0, 255, 65, 0.15);
-    --bg: #020b02;
-    --panel: rgba(0, 20, 5, 0.85);
-    --red: #ff2222;
-  }
+/* MATRIX */
+#mc{position:fixed;inset:0;opacity:.15;pointer-events:none;z-index:0}
 
-  html, body {
-    height: 100%;
-    background: var(--bg);
-    color: var(--green);
-    font-family: 'Share Tech Mono', monospace;
-    overflow: hidden;
-    cursor: crosshair;
-  }
+/* SCANLINES */
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.07) 2px,rgba(0,0,0,.07) 4px);pointer-events:none;z-index:9999}
 
-  /* ── MATRIX RAIN ── */
-  #matrix-canvas {
-    position: fixed;
-    inset: 0;
-    opacity: 0.18;
-    pointer-events: none;
-    z-index: 0;
-  }
+/* FLICKER */
+@keyframes flicker{0%,100%{opacity:1}92%{opacity:1}93%{opacity:.82}94%{opacity:1}97%{opacity:.93}98%{opacity:1}}
+body{animation:flicker 9s infinite}
 
-  /* ── SCANLINES ── */
-  body::after {
-    content: '';
-    position: fixed;
-    inset: 0;
-    background: repeating-linear-gradient(
-      0deg,
-      transparent,
-      transparent 2px,
-      rgba(0,0,0,0.08) 2px,
-      rgba(0,0,0,0.08) 4px
-    );
-    pointer-events: none;
-    z-index: 999;
-  }
+/* CORNERS */
+.cor{position:fixed;width:55px;height:55px;z-index:20;pointer-events:none}
+.cor::before,.cor::after{content:'';position:absolute;background:var(--g)}
+.cor::before{width:2px;height:100%}.cor::after{width:100%;height:2px}
+.cor.tl{top:14px;left:14px}.cor.tl::before{top:0;left:0}.cor.tl::after{top:0;left:0}
+.cor.tr{top:14px;right:14px}.cor.tr::before{top:0;right:0}.cor.tr::after{top:0;right:0}
+.cor.bl{bottom:14px;left:14px}.cor.bl::before{bottom:0;left:0}.cor.bl::after{bottom:0;left:0}
+.cor.br{bottom:14px;right:14px}.cor.br::before{bottom:0;right:0}.cor.br::after{bottom:0;right:0}
 
-  /* ── SCREEN FLICKER ── */
-  @keyframes flicker {
-    0%,100% { opacity: 1; }
-    92% { opacity: 1; }
-    93% { opacity: 0.85; }
-    94% { opacity: 1; }
-    96% { opacity: 0.9; }
-    97% { opacity: 1; }
-  }
-  body { animation: flicker 8s infinite; }
+/* STATUS BAR */
+.sbar{position:fixed;top:0;left:0;right:0;padding:5px 22px;font-size:10px;display:flex;justify-content:space-between;align-items:center;color:var(--gd);z-index:500;border-bottom:1px solid rgba(0,255,65,.12);background:rgba(0,8,1,.75);letter-spacing:1px}
+@keyframes blink{50%{opacity:0}}.blink{animation:blink 1.1s step-end infinite}
 
-  /* ── CORNER DECORATIONS ── */
-  .corner {
-    position: fixed;
-    width: 60px;
-    height: 60px;
-    z-index: 10;
-    pointer-events: none;
-  }
-  .corner::before, .corner::after {
-    content: '';
-    position: absolute;
-    background: var(--green);
-  }
-  .corner::before { width: 2px; height: 100%; }
-  .corner::after  { width: 100%; height: 2px; }
-  .corner.tl { top: 16px; left: 16px; }
-  .corner.tl::before { top: 0; left: 0; }
-  .corner.tl::after  { top: 0; left: 0; }
-  .corner.tr { top: 16px; right: 16px; }
-  .corner.tr::before { top: 0; right: 0; }
-  .corner.tr::after  { top: 0; right: 0; }
-  .corner.bl { bottom: 16px; left: 16px; }
-  .corner.bl::before { bottom: 0; left: 0; }
-  .corner.bl::after  { bottom: 0; left: 0; }
-  .corner.br { bottom: 16px; right: 16px; }
-  .corner.br::before { bottom: 0; right: 0; }
-  .corner.br::after  { bottom: 0; right: 0; }
+/* ══════════ LOGIN ══════════ */
+#login-screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:100}
+.panel{background:var(--panel);border:1px solid var(--gd);box-shadow:0 0 50px var(--gg),inset 0 0 30px rgba(0,255,65,.03);width:430px;padding:42px 46px;position:relative}
+.panel::before{content:'';position:absolute;inset:5px;border:1px solid rgba(0,255,65,.07);pointer-events:none}
+.ptitle{font-family:'Orbitron',monospace;font-size:22px;font-weight:900;letter-spacing:6px;text-align:center;text-shadow:0 0 20px var(--g),0 0 40px rgba(0,255,65,.4);margin-bottom:7px}
+.psub{font-size:10px;color:var(--gd);letter-spacing:3px;text-align:center;opacity:.7}
+.div{width:100%;height:1px;background:linear-gradient(90deg,transparent,var(--gd),transparent);margin:14px 0 28px}
+.flabel{font-size:10px;letter-spacing:3px;color:var(--gd);margin-bottom:6px;display:block}
+.fwrap{position:relative;margin-bottom:20px}
+.fwrap::before{content:'>';position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--g);font-size:13px;pointer-events:none}
+input[type=text],input[type=password]{width:100%;background:rgba(0,255,65,.04);border:1px solid rgba(0,255,65,.28);color:var(--g);font-family:'Share Tech Mono',monospace;font-size:14px;padding:12px 12px 12px 30px;outline:none;letter-spacing:2px;transition:border-color .2s,box-shadow .2s}
+input:focus{border-color:var(--g);box-shadow:0 0 16px rgba(0,255,65,.2),inset 0 0 10px rgba(0,255,65,.05)}
+input::placeholder{color:rgba(0,255,65,.22);letter-spacing:1px}
+.errmsg{font-size:11px;color:var(--red);letter-spacing:2px;margin-top:-12px;margin-bottom:14px;min-height:16px;text-shadow:0 0 8px rgba(255,34,34,.5)}
+.btnl{width:100%;background:transparent;border:1px solid var(--g);color:var(--g);font-family:'Orbitron',monospace;font-size:13px;font-weight:700;letter-spacing:5px;padding:14px;cursor:pointer;text-transform:uppercase;transition:all .2s;position:relative;overflow:hidden;margin-top:6px}
+.btnl::before{content:'';position:absolute;inset:0;background:var(--g);transform:translateX(-101%);transition:transform .25s ease;z-index:-1}
+.btnl:hover{color:#020b02;box-shadow:0 0 28px rgba(0,255,65,.5)}.btnl:hover::before{transform:translateX(0)}.btnl:active{transform:scale(.98)}
+.ftxt{text-align:center;font-size:9px;color:rgba(0,255,65,.22);letter-spacing:2px;margin-top:26px}
 
-  /* ── STATUS BAR ── */
-  .status-bar {
-    position: fixed;
-    top: 0; left: 0; right: 0;
-    padding: 6px 24px;
-    font-size: 10px;
-    display: flex;
-    justify-content: space-between;
-    color: var(--green-dim);
-    z-index: 50;
-    border-bottom: 1px solid rgba(0,255,65,0.1);
-    background: rgba(0,10,2,0.6);
-  }
-  .status-bar .blink {
-    animation: blink 1.1s step-end infinite;
-  }
-  @keyframes blink { 50% { opacity: 0; } }
+/* ══════════ LOADING ══════════ */
+#loading-screen{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:200}
+#loading-screen.active{display:flex}
+.ltitle{font-family:'Orbitron',monospace;font-size:12px;letter-spacing:8px;color:var(--gd);margin-bottom:36px;text-transform:uppercase;opacity:.8}
+.lmain{font-family:'Orbitron',monospace;font-size:26px;font-weight:900;letter-spacing:5px;text-shadow:0 0 28px var(--g),0 0 55px rgba(0,255,65,.3)}
+.ldots{display:inline-block;width:32px;text-align:left}
+.lbar-wrap{width:400px;height:3px;background:rgba(0,255,65,.1);margin:30px 0 6px;position:relative;overflow:hidden}
+.lbar{height:100%;background:var(--g);box-shadow:0 0 14px var(--g);width:0%;transition:width .4s ease}
+.lpct{font-size:11px;color:var(--gd);letter-spacing:3px;margin-bottom:22px;text-align:right;width:400px;opacity:.7}
+.llog{width:400px;font-size:11px;color:var(--gd);letter-spacing:1px;line-height:2;height:160px;overflow:hidden}
+.ll{opacity:0;animation:fi .25s forwards}
+@keyframes fi{to{opacity:1}}
+.ll-ok{color:var(--g)}.ll-warn{color:var(--yellow)}.ll-err{color:var(--red)}
 
-  /* ── LOGIN PANEL ── */
-  #login-screen {
-    position: fixed;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 100;
-  }
+/* ══════════ DASHBOARD ══════════ */
+#dashboard{position:fixed;inset:0;display:none;flex-direction:column;z-index:300;top:28px}
+#dashboard.active{display:flex}
 
-  .panel {
-    background: var(--panel);
-    border: 1px solid var(--green-dim);
-    box-shadow: 0 0 40px var(--green-glow), inset 0 0 30px rgba(0,255,65,0.03);
-    width: 420px;
-    padding: 40px 44px;
-    position: relative;
-  }
+/* TAB BAR */
+.tabbar{display:flex;align-items:stretch;border-bottom:1px solid rgba(0,255,65,.2);background:rgba(0,10,2,.85);flex-shrink:0;padding:0 16px;gap:2px;padding-top:6px}
+.tab{font-family:'Orbitron',monospace;font-size:10px;font-weight:700;letter-spacing:3px;padding:10px 20px;border:1px solid transparent;border-bottom:none;cursor:pointer;color:rgba(0,255,65,.4);background:transparent;text-transform:uppercase;transition:all .2s;position:relative;top:1px;white-space:nowrap}
+.tab:hover{color:var(--gd);border-color:rgba(0,255,65,.2)}
+.tab.active{color:var(--g);background:rgba(0,20,5,.95);border-color:rgba(0,255,65,.35);text-shadow:0 0 12px var(--g)}
+.tab-indicator{position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--g);box-shadow:0 0 8px var(--g);opacity:0;transition:opacity .2s}
+.tab.active .tab-indicator{opacity:1}
+.tab-actions{margin-left:auto;display:flex;align-items:center;gap:12px;padding-bottom:6px}
+.disc-btn{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;padding:6px 14px;background:transparent;border:1px solid rgba(255,34,34,.4);color:rgba(255,34,34,.6);cursor:pointer;transition:all .2s}
+.disc-btn:hover{border-color:var(--red);color:var(--red);box-shadow:0 0 10px rgba(255,34,34,.2)}
 
-  .panel::before {
-    content: '';
-    position: absolute;
-    inset: 4px;
-    border: 1px solid rgba(0,255,65,0.08);
-    pointer-events: none;
-  }
+/* TAB CONTENT */
+.tab-content{flex:1;overflow-y:auto;padding:24px 28px;background:rgba(0,6,1,.6)}
+.tab-pane{display:none}.tab-pane.active{display:block}
 
-  .panel-header {
-    text-align: center;
-    margin-bottom: 36px;
-  }
+/* ── LIVE VIEW ── */
+.lv-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:18px}
+.lv-card{background:rgba(0,20,5,.7);border:1px solid rgba(0,255,65,.18);padding:16px 20px;position:relative}
+.lv-card-title{font-size:9px;letter-spacing:3px;color:var(--gd);opacity:.7;margin-bottom:8px}
+.lv-card-val{font-family:'Orbitron',monospace;font-size:22px;font-weight:700;text-shadow:0 0 14px var(--g)}
+.lv-card-sub{font-size:9px;color:rgba(0,255,65,.4);margin-top:4px;letter-spacing:2px}
+.dot-live{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--g);box-shadow:0 0 8px var(--g);animation:blink .9s step-end infinite;margin-right:6px;vertical-align:middle}
+.feed-wrap{background:rgba(0,12,3,.8);border:1px solid rgba(0,255,65,.15);height:220px;overflow:hidden;padding:12px 16px;font-size:11px;line-height:1.9;position:relative}
+.feed-wrap::before{content:'// LIVE FEED';position:absolute;top:10px;right:14px;font-size:9px;letter-spacing:3px;color:rgba(0,255,65,.3)}
+.feed-line{color:var(--gd);opacity:.8}
+.feed-line.hl{color:var(--g);opacity:1}
+.feed-line.warn{color:var(--yellow);opacity:.9}
+.mini-graph{height:60px;width:100%;position:relative;margin-top:10px}
+.mini-graph canvas{width:100%;height:100%}
+.lv-two{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;margin-top:14px}
 
-  .panel-title {
-    font-family: 'Orbitron', monospace;
-    font-size: 22px;
-    font-weight: 900;
-    letter-spacing: 6px;
-    text-transform: uppercase;
-    text-shadow: 0 0 20px var(--green), 0 0 40px rgba(0,255,65,0.4);
-    margin-bottom: 8px;
-  }
+/* ── NETWORK ── */
+.net-header{font-family:'Orbitron',monospace;font-size:11px;letter-spacing:4px;margin-bottom:18px;text-shadow:0 0 10px var(--g)}
+.net-table{width:100%;border-collapse:collapse;font-size:11px}
+.net-table th{text-align:left;font-size:9px;letter-spacing:3px;color:rgba(0,255,65,.5);padding:8px 12px;border-bottom:1px solid rgba(0,255,65,.15);font-weight:normal}
+.net-table td{padding:9px 12px;border-bottom:1px solid rgba(0,255,65,.07);color:var(--gd);letter-spacing:1px;transition:background .2s}
+.net-table tr:hover td{background:rgba(0,255,65,.04)}
+.badge{display:inline-block;font-size:9px;letter-spacing:2px;padding:2px 8px;border:1px solid}
+.badge.up{color:var(--g);border-color:var(--g);text-shadow:0 0 6px var(--g)}
+.badge.down{color:var(--red);border-color:var(--red)}
+.badge.warn{color:var(--yellow);border-color:var(--yellow)}
 
-  .panel-sub {
-    font-size: 10px;
-    color: var(--green-dim);
-    letter-spacing: 3px;
-    opacity: 0.7;
-  }
+/* ── TERMINAL ── */
+.term-wrap{background:#010801;border:1px solid rgba(0,255,65,.2);height:calc(100vh - 200px);min-height:300px;padding:16px;overflow-y:auto;font-size:12px;line-height:1.8}
+.term-out{color:var(--gd);white-space:pre-wrap;word-break:break-all}
+.term-out.ok{color:var(--g)}.term-out.warn{color:var(--yellow)}.term-out.err{color:var(--red)}
+.term-input-row{display:flex;align-items:center;margin-top:10px;border-top:1px solid rgba(0,255,65,.1);padding-top:10px}
+.term-prompt{color:var(--g);margin-right:8px;font-size:13px;white-space:nowrap}
+#term-input{flex:1;background:transparent;border:none;color:var(--g);font-family:'Share Tech Mono',monospace;font-size:12px;outline:none;letter-spacing:1px;caret-color:var(--g)}
 
-  .divider {
-    width: 100%;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, var(--green-dim), transparent);
-    margin: 12px 0 28px;
-  }
+/* ── INTEL ── */
+.intel-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.intel-card{background:rgba(0,15,4,.75);border:1px solid rgba(0,255,65,.15);padding:20px 22px}
+.ic-title{font-family:'Orbitron',monospace;font-size:10px;letter-spacing:4px;color:var(--gd);margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid rgba(0,255,65,.1)}
+.ic-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid rgba(0,255,65,.05);font-size:11px}
+.ic-row:last-child{border:none}
+.ic-key{color:rgba(0,255,65,.5);letter-spacing:2px;font-size:10px}
+.ic-val{color:var(--g);letter-spacing:1px}
+.threat-bar-wrap{background:rgba(0,255,65,.08);height:4px;width:100%;margin-top:14px;border-radius:2px}
+.threat-bar{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--g),var(--yellow));box-shadow:0 0 8px rgba(255,204,0,.4)}
 
-  .field-label {
-    font-size: 10px;
-    letter-spacing: 3px;
-    color: var(--green-dim);
-    margin-bottom: 6px;
-    display: block;
-  }
+/* ── LOGS ── */
+.log-filter{display:flex;gap:8px;margin-bottom:14px}
+.lf-btn{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;padding:5px 14px;background:transparent;border:1px solid rgba(0,255,65,.2);color:rgba(0,255,65,.5);cursor:pointer;transition:all .2s}
+.lf-btn.on{border-color:var(--g);color:var(--g);background:rgba(0,255,65,.06)}
+.log-table{width:100%;border-collapse:collapse;font-size:11px}
+.log-table th{font-size:9px;letter-spacing:3px;color:rgba(0,255,65,.45);padding:8px 10px;border-bottom:1px solid rgba(0,255,65,.15);font-weight:normal;text-align:left}
+.log-table td{padding:8px 10px;border-bottom:1px solid rgba(0,255,65,.06);letter-spacing:1px;vertical-align:top}
+.log-table tr:hover td{background:rgba(0,255,65,.03)}
+.ltag{display:inline-block;font-size:9px;padding:1px 7px;letter-spacing:1px;border:1px solid}
+.ltag.INFO{color:var(--cyan);border-color:var(--cyan)}
+.ltag.WARN{color:var(--yellow);border-color:var(--yellow)}
+.ltag.ERR{color:var(--red);border-color:var(--red)}
+.ltag.OK{color:var(--g);border-color:var(--g)}
 
-  .field-wrap {
-    position: relative;
-    margin-bottom: 22px;
-  }
-
-  .field-wrap::before {
-    content: '>';
-    position: absolute;
-    left: 12px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--green);
-    font-size: 13px;
-    pointer-events: none;
-  }
-
-  input[type="text"], input[type="password"] {
-    width: 100%;
-    background: rgba(0, 255, 65, 0.04);
-    border: 1px solid rgba(0,255,65,0.3);
-    color: var(--green);
-    font-family: 'Share Tech Mono', monospace;
-    font-size: 14px;
-    padding: 12px 12px 12px 30px;
-    outline: none;
-    letter-spacing: 2px;
-    transition: border-color 0.2s, box-shadow 0.2s;
-  }
-
-  input:focus {
-    border-color: var(--green);
-    box-shadow: 0 0 15px rgba(0,255,65,0.2), inset 0 0 10px rgba(0,255,65,0.05);
-  }
-
-  input::placeholder { color: rgba(0,255,65,0.25); letter-spacing: 1px; }
-
-  .error-msg {
-    font-size: 11px;
-    color: var(--red);
-    letter-spacing: 2px;
-    margin-top: -14px;
-    margin-bottom: 16px;
-    min-height: 16px;
-    text-shadow: 0 0 8px rgba(255,34,34,0.5);
-  }
-
-  .btn-login {
-    width: 100%;
-    background: transparent;
-    border: 1px solid var(--green);
-    color: var(--green);
-    font-family: 'Orbitron', monospace;
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 5px;
-    padding: 14px;
-    cursor: pointer;
-    text-transform: uppercase;
-    transition: all 0.2s;
-    position: relative;
-    overflow: hidden;
-    margin-top: 8px;
-  }
-
-  .btn-login::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: var(--green);
-    transform: translateX(-101%);
-    transition: transform 0.25s ease;
-    z-index: -1;
-  }
-
-  .btn-login:hover {
-    color: #020b02;
-    box-shadow: 0 0 25px rgba(0,255,65,0.5);
-  }
-  .btn-login:hover::before { transform: translateX(0); }
-  .btn-login:active { transform: scale(0.98); }
-
-  .footer-text {
-    text-align: center;
-    font-size: 9px;
-    color: rgba(0,255,65,0.25);
-    letter-spacing: 2px;
-    margin-top: 28px;
-  }
-
-  /* ── LOADING SCREEN ── */
-  #loading-screen {
-    position: fixed;
-    inset: 0;
-    background: var(--bg);
-    display: none;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    z-index: 200;
-  }
-
-  #loading-screen.active { display: flex; }
-
-  .load-title {
-    font-family: 'Orbitron', monospace;
-    font-size: 13px;
-    letter-spacing: 8px;
-    color: var(--green-dim);
-    margin-bottom: 40px;
-    text-transform: uppercase;
-  }
-
-  .load-main {
-    font-family: 'Orbitron', monospace;
-    font-size: 28px;
-    font-weight: 900;
-    letter-spacing: 6px;
-    text-shadow: 0 0 30px var(--green), 0 0 60px rgba(0,255,65,0.3);
-    margin-bottom: 10px;
-  }
-
-  .load-dots {
-    display: inline-block;
-    width: 28px;
-    text-align: left;
-    animation: dots 1.4s steps(4, end) infinite;
-  }
-  @keyframes dots {
-    0%   { content: ''; }
-    25%  { content: '.'; }
-    50%  { content: '..'; }
-    75%  { content: '...'; }
-    100% { content: ''; }
-  }
-
-  .load-bar-wrap {
-    width: 360px;
-    height: 2px;
-    background: rgba(0,255,65,0.1);
-    margin: 32px 0 24px;
-    position: relative;
-    overflow: hidden;
-  }
-
-  .load-bar {
-    height: 100%;
-    background: var(--green);
-    box-shadow: 0 0 12px var(--green);
-    width: 0%;
-    animation: loadbar 3.2s ease-in-out forwards;
-  }
-  @keyframes loadbar { 0% {width:0%} 60% {width:72%} 85% {width:88%} 100% {width:100%} }
-
-  .load-log {
-    width: 360px;
-    font-size: 11px;
-    color: var(--green-dim);
-    letter-spacing: 1px;
-    line-height: 1.9;
-    opacity: 0.7;
-    height: 130px;
-    overflow: hidden;
-  }
-
-  .log-line {
-    opacity: 0;
-    animation: fadein 0.3s forwards;
-  }
-  @keyframes fadein { to { opacity: 1; } }
-
-  .log-ok   { color: var(--green); }
-  .log-warn { color: #ffcc00; }
-
-  /* ── DASHBOARD (stub) ── */
-  #dashboard {
-    position: fixed;
-    inset: 0;
-    display: none;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    z-index: 300;
-    font-family: 'Orbitron', monospace;
-    text-align: center;
-  }
-  #dashboard.active { display: flex; }
-  #dashboard h1 {
-    font-size: 36px;
-    font-weight: 900;
-    letter-spacing: 10px;
-    text-shadow: 0 0 40px var(--green), 0 0 80px rgba(0,255,65,0.4);
-    animation: pulse 2s ease-in-out infinite;
-  }
-  @keyframes pulse {
-    0%,100% { text-shadow: 0 0 40px var(--green), 0 0 80px rgba(0,255,65,0.3); }
-    50%     { text-shadow: 0 0 60px var(--green), 0 0 120px rgba(0,255,65,0.6); }
-  }
-  #dashboard p {
-    margin-top: 18px;
-    font-size: 11px;
-    letter-spacing: 4px;
-    color: var(--green-dim);
-    opacity: 0.6;
-  }
-  .logout-btn {
-    margin-top: 40px;
-    background: transparent;
-    border: 1px solid rgba(0,255,65,0.4);
-    color: var(--green-dim);
-    font-family: 'Share Tech Mono', monospace;
-    font-size: 11px;
-    letter-spacing: 3px;
-    padding: 10px 24px;
-    cursor: pointer;
-    transition: all 0.2s;
-  }
-  .logout-btn:hover { border-color: var(--green); color: var(--green); }
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:rgba(0,255,65,.25);border-radius:2px}
 </style>
 </head>
 <body>
+<canvas id="mc"></canvas>
+<div class="cor tl"></div><div class="cor tr"></div><div class="cor bl"></div><div class="cor br"></div>
 
-<canvas id="matrix-canvas"></canvas>
-
-<div class="corner tl"></div>
-<div class="corner tr"></div>
-<div class="corner bl"></div>
-<div class="corner br"></div>
-
-<div class="status-bar">
+<div class="sbar">
   <span>SYS_AUTH v4.1.7 // ENCRYPTED CHANNEL</span>
   <span id="clock">--:--:--</span>
-  <span>NODE: 192.168.0.<span class="blink">█</span></span>
+  <span>NODE: 192.168.0.<span class="blink">█</span> &nbsp;|&nbsp; ENC: AES-256</span>
 </div>
 
-<!-- LOGIN -->
+<!-- ══ LOGIN ══ -->
 <div id="login-screen">
   <div class="panel">
-    <div class="panel-header">
-      <div class="panel-title">SYSTEM ACCESS</div>
-      <div class="panel-sub">AUTHENTICATION REQUIRED</div>
-      <div class="divider"></div>
-    </div>
-
-    <label class="field-label">// IDENTIFIER</label>
-    <div class="field-wrap">
-      <input type="text" id="username" placeholder="enter username" autocomplete="off" spellcheck="false">
-    </div>
-
-    <label class="field-label">// PASSKEY</label>
-    <div class="field-wrap">
-      <input type="password" id="password" placeholder="enter password" autocomplete="off">
-    </div>
-
-    <div class="error-msg" id="error-msg"></div>
-
-    <button class="btn-login" onclick="attemptLogin()">AUTHENTICATE</button>
-
-    <div class="footer-text">UNAUTHORIZED ACCESS IS MONITORED AND PROSECUTED &nbsp;|&nbsp; SEC-TLS-256</div>
+    <div class="ptitle">SYSTEM ACCESS</div>
+    <div class="psub">AUTHENTICATION REQUIRED</div>
+    <div class="div"></div>
+    <label class="flabel">// IDENTIFIER</label>
+    <div class="fwrap"><input type="text" id="username" placeholder="enter username" autocomplete="off" spellcheck="false"></div>
+    <label class="flabel">// PASSKEY</label>
+    <div class="fwrap"><input type="password" id="password" placeholder="enter password" autocomplete="off"></div>
+    <div class="errmsg" id="errmsg"></div>
+    <button class="btnl" onclick="attemptLogin()">AUTHENTICATE</button>
+    <div class="ftxt">UNAUTHORIZED ACCESS IS MONITORED AND PROSECUTED &nbsp;|&nbsp; SEC-TLS-256</div>
   </div>
 </div>
 
-<!-- LOADING -->
+<!-- ══ LOADING ══ -->
 <div id="loading-screen">
-  <div class="load-title">// SECURE TUNNEL</div>
-  <div class="load-main">CONNECTING TO SERVER<span class="load-dots" id="load-dots"></span></div>
-  <div class="load-bar-wrap"><div class="load-bar"></div></div>
-  <div class="load-log" id="load-log"></div>
+  <div class="ltitle">// ESTABLISHING SECURE TUNNEL</div>
+  <div class="lmain">CONNECTING TO SERVER<span class="ldots" id="ldots"></span></div>
+  <div class="lbar-wrap"><div class="lbar" id="lbar"></div></div>
+  <div class="lpct" id="lpct">0%</div>
+  <div class="llog" id="llog"></div>
 </div>
 
-<!-- DASHBOARD -->
+<!-- ══ DASHBOARD ══ -->
 <div id="dashboard">
-  <h1>ACCESS GRANTED</h1>
-  <p>WELCOME BACK, OPERATOR</p>
-  <button class="logout-btn" onclick="logout()">[ DISCONNECT ]</button>
+  <!-- TAB BAR -->
+  <div class="tabbar">
+    <button class="tab active" onclick="switchTab('live',this)">
+      <span class="dot-live"></span>LIVE VIEW<div class="tab-indicator"></div>
+    </button>
+    <button class="tab" onclick="switchTab('network',this)">NETWORK<div class="tab-indicator"></div></button>
+    <button class="tab" onclick="switchTab('terminal',this)">TERMINAL<div class="tab-indicator"></div></button>
+    <button class="tab" onclick="switchTab('intel',this)">INTEL<div class="tab-indicator"></div></button>
+    <button class="tab" onclick="switchTab('logs',this)">SYS LOGS<div class="tab-indicator"></div></button>
+    <div class="tab-actions">
+      <button class="disc-btn" onclick="logout()">[ DISCONNECT ]</button>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="tab-content">
+
+    <!-- LIVE VIEW -->
+    <div class="tab-pane active" id="pane-live">
+      <div class="lv-grid">
+        <div class="lv-card">
+          <div class="lv-card-title">// ACTIVE CONNECTIONS</div>
+          <div class="lv-card-val" id="stat-conn">247</div>
+          <div class="lv-card-sub"><span class="dot-live"></span>LIVE</div>
+        </div>
+        <div class="lv-card">
+          <div class="lv-card-title">// DATA THROUGHPUT</div>
+          <div class="lv-card-val" id="stat-tp">4.7 GB/s</div>
+          <div class="lv-card-sub">↑ 12% FROM LAST CYCLE</div>
+        </div>
+        <div class="lv-card">
+          <div class="lv-card-title">// THREAT LEVEL</div>
+          <div class="lv-card-val" style="color:var(--yellow)" id="stat-threat">MODERATE</div>
+          <div class="lv-card-sub">3 ANOMALIES DETECTED</div>
+        </div>
+        <div class="lv-card">
+          <div class="lv-card-title">// CPU USAGE</div>
+          <div class="lv-card-val" id="stat-cpu">68%</div>
+          <div class="lv-card-sub">CORE LOAD BALANCED</div>
+        </div>
+        <div class="lv-card">
+          <div class="lv-card-title">// MEMORY</div>
+          <div class="lv-card-val" id="stat-mem">12.4 GB</div>
+          <div class="lv-card-sub">OF 32 GB ALLOCATED</div>
+        </div>
+        <div class="lv-card">
+          <div class="lv-card-title">// UPTIME</div>
+          <div class="lv-card-val" id="stat-uptime">00:00:00</div>
+          <div class="lv-card-sub">SESSION ACTIVE</div>
+        </div>
+      </div>
+      <div class="lv-two">
+        <div class="feed-wrap" id="live-feed">
+          <div class="feed-line">> system initialized — all nodes online</div>
+        </div>
+        <div style="background:rgba(0,12,3,.8);border:1px solid rgba(0,255,65,.15);padding:14px 16px">
+          <div style="font-size:9px;letter-spacing:3px;color:rgba(0,255,65,.4);margin-bottom:12px">// PACKET MONITOR</div>
+          <canvas id="graph-canvas" width="300" height="140"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- NETWORK -->
+    <div class="tab-pane" id="pane-network">
+      <div class="net-header">// NETWORK TOPOLOGY MAP</div>
+      <table class="net-table">
+        <tr><th>NODE ID</th><th>IP ADDRESS</th><th>LATENCY</th><th>PACKETS</th><th>STATUS</th><th>PROTOCOL</th></tr>
+        <tr><td>ALPHA-7</td><td>192.168.0.1</td><td>12ms</td><td>1,204,881</td><td><span class="badge up">ONLINE</span></td><td>TLS-256</td></tr>
+        <tr><td>BETA-2</td><td>10.0.0.44</td><td>48ms</td><td>882,102</td><td><span class="badge up">ONLINE</span></td><td>SSH-RSA</td></tr>
+        <tr><td>GAMMA-9</td><td>172.16.0.8</td><td>142ms</td><td>441,007</td><td><span class="badge warn">DEGRADED</span></td><td>TLS-256</td></tr>
+        <tr><td>DELTA-3</td><td>192.168.1.55</td><td>—</td><td>0</td><td><span class="badge down">OFFLINE</span></td><td>—</td></tr>
+        <tr><td>OMEGA-1</td><td>10.10.0.200</td><td>6ms</td><td>3,910,442</td><td><span class="badge up">ONLINE</span></td><td>WG-PQ</td></tr>
+        <tr><td>SIGMA-5</td><td>192.168.2.17</td><td>31ms</td><td>672,291</td><td><span class="badge up">ONLINE</span></td><td>SSH-RSA</td></tr>
+        <tr><td>ZETA-4</td><td>172.16.1.99</td><td>88ms</td><td>128,004</td><td><span class="badge warn">DEGRADED</span></td><td>TLS-128</td></tr>
+      </table>
+      <div style="margin-top:22px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px">
+        <div class="lv-card"><div class="lv-card-title">// NODES ONLINE</div><div class="lv-card-val">4</div></div>
+        <div class="lv-card"><div class="lv-card-title">// DEGRADED</div><div class="lv-card-val" style="color:var(--yellow)">2</div></div>
+        <div class="lv-card"><div class="lv-card-title">// OFFLINE</div><div class="lv-card-val" style="color:var(--red)">1</div></div>
+      </div>
+    </div>
+
+    <!-- TERMINAL -->
+    <div class="tab-pane" id="pane-terminal">
+      <div class="term-wrap" id="term-out"></div>
+      <div class="term-input-row">
+        <span class="term-prompt">root@ALPHA-7:~$</span>
+        <input type="text" id="term-input" placeholder="enter command..." spellcheck="false" autocomplete="off">
+      </div>
+    </div>
+
+    <!-- INTEL -->
+    <div class="tab-pane" id="pane-intel">
+      <div class="intel-grid">
+        <div class="intel-card">
+          <div class="ic-title">// OPERATOR PROFILE</div>
+          <div class="ic-row"><span class="ic-key">CALLSIGN</span><span class="ic-val">ADMIN</span></div>
+          <div class="ic-row"><span class="ic-key">CLEARANCE</span><span class="ic-val">LEVEL 5 — TOP SECRET</span></div>
+          <div class="ic-row"><span class="ic-key">REGION</span><span class="ic-val">SECTOR 7-G</span></div>
+          <div class="ic-row"><span class="ic-key">SESSION KEY</span><span class="ic-val" id="skey">GEN...</span></div>
+          <div class="ic-row"><span class="ic-key">2FA</span><span class="ic-val" style="color:var(--g)">VERIFIED ✓</span></div>
+        </div>
+        <div class="intel-card">
+          <div class="ic-title">// ACTIVE THREATS</div>
+          <div class="ic-row"><span class="ic-key">PORT SCANS</span><span class="ic-val" style="color:var(--yellow)">14 BLOCKED</span></div>
+          <div class="ic-row"><span class="ic-key">BRUTE FORCE</span><span class="ic-val" style="color:var(--red)">3 ATTEMPTS</span></div>
+          <div class="ic-row"><span class="ic-key">ANOMALIES</span><span class="ic-val" style="color:var(--yellow)">3 FLAGGED</span></div>
+          <div class="ic-row"><span class="ic-key">LAST INCIDENT</span><span class="ic-val">08:44:12</span></div>
+          <div class="ic-row"><span class="ic-key">IDS STATUS</span><span class="ic-val" style="color:var(--g)">ACTIVE</span></div>
+          <div class="threat-bar-wrap"><div class="threat-bar" style="width:42%"></div></div>
+          <div style="font-size:9px;color:rgba(0,255,65,.4);letter-spacing:2px;margin-top:6px">THREAT INDEX: 42 / 100</div>
+        </div>
+        <div class="intel-card">
+          <div class="ic-title">// ENCRYPTION STATUS</div>
+          <div class="ic-row"><span class="ic-key">CIPHER</span><span class="ic-val">AES-256-GCM</span></div>
+          <div class="ic-row"><span class="ic-key">KEY SIZE</span><span class="ic-val">4096-BIT</span></div>
+          <div class="ic-row"><span class="ic-key">TUNNEL</span><span class="ic-val" style="color:var(--g)">ACTIVE</span></div>
+          <div class="ic-row"><span class="ic-key">CERT EXPIRY</span><span class="ic-val">2026-12-31</span></div>
+          <div class="ic-row"><span class="ic-key">ENTROPY</span><span class="ic-val">HIGH</span></div>
+        </div>
+        <div class="intel-card">
+          <div class="ic-title">// GEOLOCATION TRACE</div>
+          <div class="ic-row"><span class="ic-key">ORIGIN</span><span class="ic-val">PROXIED</span></div>
+          <div class="ic-row"><span class="ic-key">EXIT NODE</span><span class="ic-val">FRANKFURT, DE</span></div>
+          <div class="ic-row"><span class="ic-key">HOPS</span><span class="ic-val">7</span></div>
+          <div class="ic-row"><span class="ic-key">TRACE STATUS</span><span class="ic-val" style="color:var(--g)">MASKED ✓</span></div>
+          <div class="ic-row"><span class="ic-key">VPN</span><span class="ic-val" style="color:var(--g)">ACTIVE</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOGS -->
+    <div class="tab-pane" id="pane-logs">
+      <div class="log-filter">
+        <button class="lf-btn on" onclick="filterLogs('ALL',this)">ALL</button>
+        <button class="lf-btn" onclick="filterLogs('OK',this)">OK</button>
+        <button class="lf-btn" onclick="filterLogs('INFO',this)">INFO</button>
+        <button class="lf-btn" onclick="filterLogs('WARN',this)">WARN</button>
+        <button class="lf-btn" onclick="filterLogs('ERR',this)">ERROR</button>
+      </div>
+      <table class="log-table" id="log-table">
+        <tr><th>TIMESTAMP</th><th>LEVEL</th><th>SOURCE</th><th>MESSAGE</th></tr>
+      </table>
+    </div>
+  </div>
 </div>
 
 <script>
-// ── CREDENTIALS ──
-const VALID_USER = 'admin';
-const VALID_PASS = 'hacker123';
+const VALID_USER='admin', VALID_PASS='hacker123';
+let sessionStart=null, uptimeInterval=null, liveInterval=null, feedInterval=null, graphInterval=null;
 
-// ── CLOCK ──
-function updateClock() {
-  document.getElementById('clock').textContent = new Date().toTimeString().slice(0,8);
-}
-setInterval(updateClock, 1000);
-updateClock();
+/* ── CLOCK ── */
+setInterval(()=>document.getElementById('clock').textContent=new Date().toTimeString().slice(0,8),1000);
+document.getElementById('clock').textContent=new Date().toTimeString().slice(0,8);
 
-// ── MATRIX RAIN ──
-(function() {
-  const canvas = document.getElementById('matrix-canvas');
-  const ctx = canvas.getContext('2d');
-  let cols, drops;
-  const chars = 'アイウエオカキクケコサシスセソタチツテトナニヌネノ01アイウエ10ABCDEF0123456789<>{}[]|';
-
-  function init() {
-    canvas.width  = window.innerWidth;
-    canvas.height = window.innerHeight;
-    cols = Math.floor(canvas.width / 16) + 1;
-    drops = Array(cols).fill(1).map(() => Math.random() * -50);
-  }
-
-  function draw() {
-    ctx.fillStyle = 'rgba(2, 11, 2, 0.05)';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = '#00ff41';
-    ctx.font = '14px Share Tech Mono';
-    for (let i = 0; i < cols; i++) {
-      const ch = chars[Math.floor(Math.random() * chars.length)];
-      ctx.fillText(ch, i * 16, drops[i] * 16);
-      if (drops[i] * 16 > canvas.height && Math.random() > 0.975) drops[i] = 0;
-      drops[i]++;
-    }
-  }
-
-  init();
-  window.addEventListener('resize', init);
-  setInterval(draw, 45);
+/* ── MATRIX ── */
+(function(){
+  const c=document.getElementById('mc'),ctx=c.getContext('2d');
+  let cols,drops;
+  const ch='アイウエオカキクケコサシスセソ01ABCDEF0123456789<>{}|#$%';
+  function init(){c.width=innerWidth;c.height=innerHeight;cols=Math.floor(c.width/16)+1;drops=Array(cols).fill(0).map(()=>Math.random()*-60)}
+  function draw(){ctx.fillStyle='rgba(2,11,2,.05)';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#00ff41';ctx.font='14px Share Tech Mono';
+    for(let i=0;i<cols;i++){ctx.fillText(ch[Math.floor(Math.random()*ch.length)],i*16,drops[i]*16);if(drops[i]*16>c.height&&Math.random()>.975)drops[i]=0;drops[i]++}}
+  init();window.addEventListener('resize',init);setInterval(draw,45);
 })();
 
-// ── DOTS ANIMATION ──
-(function() {
-  const el = document.getElementById('load-dots');
-  let i = 0;
-  setInterval(() => { el.textContent = ['', '.', '..', '...'][i++ % 4]; }, 420);
-})();
+/* ── LOADING DOTS ── */
+let di=0;
+const dotsEl=document.getElementById('ldots');
+setInterval(()=>{dotsEl.textContent=['','.','..',`...`][di++%4]},420);
 
-// ── LOGIN ──
-function attemptLogin() {
-  const u = document.getElementById('username').value.trim();
-  const p = document.getElementById('password').value;
-  const err = document.getElementById('error-msg');
-
-  if (!u || !p) {
-    err.textContent = '! FIELDS CANNOT BE EMPTY';
-    shakePanel(); return;
-  }
-  if (u !== VALID_USER || p !== VALID_PASS) {
-    err.textContent = '! ACCESS DENIED — INVALID CREDENTIALS';
-    shakePanel(); return;
-  }
-  err.textContent = '';
-  showLoading();
+/* ── LOGIN ── */
+function attemptLogin(){
+  const u=document.getElementById('username').value.trim();
+  const p=document.getElementById('password').value;
+  const err=document.getElementById('errmsg');
+  if(!u||!p){err.textContent='! FIELDS CANNOT BE EMPTY';shake();return}
+  if(u!==VALID_USER||p!==VALID_PASS){err.textContent='! ACCESS DENIED — INVALID CREDENTIALS';shake();return}
+  err.textContent='';showLoading();
+}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&document.getElementById('login-screen').style.display!=='none')attemptLogin()});
+function shake(){
+  const p=document.querySelector('.panel');
+  p.style.transform='translateX(-7px)';
+  setTimeout(()=>p.style.transform='translateX(7px)',80);
+  setTimeout(()=>p.style.transform='translateX(-4px)',160);
+  setTimeout(()=>p.style.transform='translateX(0)',240);
 }
 
-document.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && document.getElementById('login-screen').style.display !== 'none') {
-    attemptLogin();
-  }
-});
-
-function shakePanel() {
-  const panel = document.querySelector('.panel');
-  panel.style.animation = 'none';
-  panel.style.transform = 'translateX(-6px)';
-  setTimeout(() => { panel.style.transform = 'translateX(6px)'; }, 80);
-  setTimeout(() => { panel.style.transform = 'translateX(-4px)'; }, 160);
-  setTimeout(() => { panel.style.transform = 'translateX(0)'; }, 240);
-}
-
-// ── LOADING ──
-const logLines = [
-  { t: 400,  cls: '',        msg: '> initializing secure handshake...' },
-  { t: 700,  cls: 'log-ok',  msg: '> [OK] TLS-256 certificate verified' },
-  { t: 1050, cls: '',        msg: '> establishing encrypted tunnel...' },
-  { t: 1400, cls: 'log-ok',  msg: '> [OK] SSH keys exchanged' },
-  { t: 1750, cls: '',        msg: '> authenticating credentials...' },
-  { t: 2100, cls: 'log-ok',  msg: '> [OK] identity confirmed' },
-  { t: 2450, cls: '',        msg: '> mounting remote filesystem...' },
-  { t: 2750, cls: 'log-warn',msg: '> [WARN] latency 142ms — rerouting' },
-  { t: 3000, cls: 'log-ok',  msg: '> [OK] node selected: ALPHA-7' },
-  { t: 3300, cls: 'log-ok',  msg: '> [OK] connection established' },
+/* ── LOADING ── */
+const logMsgs=[
+  {t:300, cls:'',      msg:'> initializing secure handshake...'},
+  {t:600, cls:'ll-ok', msg:'> [OK] TLS-256 certificate verified'},
+  {t:950, cls:'',      msg:'> establishing encrypted tunnel...'},
+  {t:1300,cls:'ll-ok', msg:'> [OK] SSH-RSA keys exchanged'},
+  {t:1650,cls:'',      msg:'> routing through exit node FRANKFURT-DE...'},
+  {t:2000,cls:'ll-warn',msg:'> [WARN] latency spike 142ms — rerouting'},
+  {t:2350,cls:'ll-ok', msg:'> [OK] node ALPHA-7 selected'},
+  {t:2700,cls:'',      msg:'> authenticating session token...'},
+  {t:3050,cls:'ll-ok', msg:'> [OK] identity confirmed — clearance L5'},
+  {t:3400,cls:'',      msg:'> mounting remote filesystem...'},
+  {t:3750,cls:'ll-ok', msg:'> [OK] all systems nominal'},
+  {t:4100,cls:'ll-ok', msg:'> [OK] connection established — welcome, OPERATOR'},
 ];
 
-function showLoading() {
-  document.getElementById('login-screen').style.display = 'none';
-  const ls = document.getElementById('loading-screen');
+function showLoading(){
+  document.getElementById('login-screen').style.display='none';
+  const ls=document.getElementById('loading-screen');
   ls.classList.add('active');
+  const bar=document.getElementById('lbar');
+  const pct=document.getElementById('lpct');
+  const log=document.getElementById('llog');
 
-  const log = document.getElementById('load-log');
-  logLines.forEach(({ t, cls, msg }) => {
-    setTimeout(() => {
-      const line = document.createElement('div');
-      line.className = 'log-line ' + cls;
-      line.textContent = msg;
-      log.appendChild(line);
-    }, t);
+  // Animated progress
+  let p=0;
+  const pInterval=setInterval(()=>{
+    p=Math.min(p+(Math.random()*2.5+0.5),99);
+    bar.style.width=p+'%';
+    pct.textContent=Math.floor(p)+'%';
+  },80);
+
+  logMsgs.forEach(({t,cls,msg})=>{
+    setTimeout(()=>{
+      const d=document.createElement('div');
+      d.className='ll '+cls;d.textContent=msg;
+      log.appendChild(d);log.scrollTop=log.scrollHeight;
+    },t);
   });
 
-  setTimeout(() => {
-    ls.classList.remove('active');
-    document.getElementById('dashboard').classList.add('active');
-  }, 3800);
+  setTimeout(()=>{
+    clearInterval(pInterval);
+    bar.style.width='100%';pct.textContent='100%';
+    setTimeout(()=>{
+      ls.classList.remove('active');
+      document.getElementById('dashboard').classList.add('active');
+      initDashboard();
+    },500);
+  },4600);
 }
 
-// ── LOGOUT ──
-function logout() {
+/* ── DASHBOARD ── */
+function initDashboard(){
+  sessionStart=Date.now();
+  document.getElementById('skey').textContent=Math.random().toString(36).slice(2,10).toUpperCase()+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
+
+  // Uptime
+  uptimeInterval=setInterval(()=>{
+    const s=Math.floor((Date.now()-sessionStart)/1000);
+    const h=String(Math.floor(s/3600)).padStart(2,'0');
+    const m=String(Math.floor((s%3600)/60)).padStart(2,'0');
+    const sec=String(s%60).padStart(2,'0');
+    document.getElementById('stat-uptime').textContent=`${h}:${m}:${sec}`;
+  },1000);
+
+  // Live stats flicker
+  liveInterval=setInterval(()=>{
+    document.getElementById('stat-conn').textContent=Math.floor(230+Math.random()*40);
+    document.getElementById('stat-cpu').textContent=Math.floor(55+Math.random()*30)+'%';
+    document.getElementById('stat-mem').textContent=(11+Math.random()*4).toFixed(1)+' GB';
+    document.getElementById('stat-tp').textContent=(3.5+Math.random()*2.5).toFixed(1)+' GB/s';
+  },2000);
+
+  // Live feed
+  const feedMsgs=[
+    {cls:'feed-line hl',msg:'> packet burst detected on ALPHA-7 — monitoring'},
+    {cls:'feed-line',msg:'> handshake completed: 10.0.0.44 → BETA-2'},
+    {cls:'feed-line warn',msg:'> [WARN] anomaly score 0.74 — flagging'},
+    {cls:'feed-line',msg:'> encrypted tunnel refreshed, new IV generated'},
+    {cls:'feed-line hl',msg:'> firewall rule #441 triggered — blocked 5.180.22.x'},
+    {cls:'feed-line',msg:'> heartbeat OK — all nodes responding'},
+    {cls:'feed-line',msg:'> log rotation initiated — archiving 2.1 MB'},
+    {cls:'feed-line warn',msg:'> [WARN] ZETA-4 latency >100ms'},
+    {cls:'feed-line hl',msg:'> IDS signature update deployed'},
+    {cls:'feed-line',msg:'> session token rotated successfully'},
+    {cls:'feed-line',msg:'> 14 port scan attempts blocked from 185.234.x.x'},
+    {cls:'feed-line hl',msg:'> OMEGA-1 throughput peak: 5.9 GB/s'},
+  ];
+  let fi2=0;
+  const feed=document.getElementById('live-feed');
+  feedInterval=setInterval(()=>{
+    const {cls,msg}=feedMsgs[fi2%feedMsgs.length];fi2++;
+    const d=document.createElement('div');d.className=cls;d.textContent=msg;
+    feed.appendChild(d);
+    while(feed.children.length>18)feed.removeChild(feed.firstChild);
+  },1800);
+
+  // Graph
+  initGraph();
+  // Terminal
+  initTerminal();
+  // Logs
+  initLogs();
+}
+
+/* ── GRAPH ── */
+function initGraph(){
+  const canvas=document.getElementById('graph-canvas');
+  const ctx=canvas.getContext('2d');
+  const pts=Array(40).fill(0).map(()=>40+Math.random()*80);
+  graphInterval=setInterval(()=>{
+    pts.push(40+Math.random()*90);if(pts.length>40)pts.shift();
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.strokeStyle='rgba(0,255,65,.15)';ctx.lineWidth=1;
+    for(let i=0;i<canvas.height;i+=20){ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(canvas.width,i);ctx.stroke()}
+    ctx.strokeStyle='#00ff41';ctx.lineWidth=2;
+    ctx.shadowBlur=8;ctx.shadowColor='#00ff41';
+    ctx.beginPath();
+    pts.forEach((v,i)=>{const x=i*(canvas.width/39);const y=canvas.height-v*(canvas.height/140);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y)});
+    ctx.stroke();
+    ctx.strokeStyle='rgba(0,255,65,.25)';ctx.lineWidth=1;ctx.shadowBlur=0;
+    ctx.beginPath();ctx.moveTo(0,canvas.height/2);ctx.lineTo(canvas.width,canvas.height/2);ctx.stroke();
+  },500);
+}
+
+/* ── TERMINAL ── */
+const termCmds={
+  help:()=>['AVAILABLE COMMANDS:','  help        — show this menu','  whoami      — current operator','  status      — system status','  ping [host] — ping a host','  scan        — run network scan','  clear       — clear terminal','  uptime      — session uptime','  exit        — disconnect'],
+  whoami:()=>['OPERATOR: ADMIN','CLEARANCE: LEVEL 5','REGION: SECTOR 7-G'],
+  status:()=>['SYSTEM STATUS:','  [OK] all nodes nominal','  [OK] encryption active','  [WARN] GAMMA-9 degraded','  [OK] IDS running'],
+  scan:()=>['SCANNING NETWORK...','  192.168.0.1   — OPEN (22,80,443)','  10.0.0.44     — OPEN (22,443)','  172.16.0.8    — FILTERED','  10.10.0.200   — OPEN (22,8080)','SCAN COMPLETE — 4 hosts found'],
+  uptime:()=>{const s=Math.floor((Date.now()-sessionStart)/1000);return['SESSION UPTIME: '+s+'s ('+Math.floor(s/60)+'m '+s%60+'s)']},
+  exit:()=>{setTimeout(logout,400);return['DISCONNECTING...']},
+  clear:()=>'CLEAR',
+};
+
+function initTerminal(){
+  const out=document.getElementById('term-out');
+  const inp=document.getElementById('term-input');
+  printTerm('// SECURE SHELL — ALPHA-7 NODE','ok');
+  printTerm('type "help" for available commands','');
+  inp.addEventListener('keydown',e=>{
+    if(e.key==='Enter'){
+      const cmd=inp.value.trim().toLowerCase();inp.value='';
+      printTerm('root@ALPHA-7:~$ '+cmd,'ok');
+      const parts=cmd.split(' ');
+      const fn=termCmds[parts[0]];
+      if(!fn){printTerm('command not found: '+parts[0]+' — try "help"','err')}
+      else if(parts[0]==='ping'){printTerm('PINGING '+(parts[1]||'127.0.0.1')+'...','');setTimeout(()=>printTerm('64 bytes from '+(parts[1]||'127.0.0.1')+': time=12ms','ok'),400)}
+      else{const r=fn();if(r==='CLEAR'){out.innerHTML=''}else r.forEach(l=>printTerm(l,''))}
+    }
+  });
+}
+
+function printTerm(msg,cls){
+  const out=document.getElementById('term-out');
+  const d=document.createElement('div');d.className='term-out'+(cls?' '+cls:'');d.textContent=msg;
+  out.appendChild(d);out.scrollTop=out.scrollHeight;
+}
+
+/* ── LOGS ── */
+const allLogs=[
+  {ts:'00:00:01',lvl:'OK',src:'AUTH',msg:'Session authenticated — ADMIN'},
+  {ts:'00:00:02',lvl:'INFO',src:'TUNNEL',msg:'Encrypted tunnel established'},
+  {ts:'00:00:04',lvl:'OK',src:'IDS',msg:'Intrusion detection system started'},
+  {ts:'00:00:08',lvl:'WARN',src:'NET',msg:'Latency spike on GAMMA-9: 142ms'},
+  {ts:'00:00:11',lvl:'INFO',src:'FS',msg:'Remote filesystem mounted'},
+  {ts:'00:00:15',lvl:'OK',src:'CERT',msg:'TLS certificate verified — valid'},
+  {ts:'00:00:22',lvl:'WARN',src:'IDS',msg:'Anomaly score 0.74 on 185.234.x.x'},
+  {ts:'00:00:30',lvl:'ERR',src:'NODE',msg:'DELTA-3 unreachable — connection refused'},
+  {ts:'00:00:31',lvl:'INFO',src:'ROUTER',msg:'Traffic rerouted away from DELTA-3'},
+  {ts:'00:00:45',lvl:'OK',src:'AUTH',msg:'Session token rotated'},
+  {ts:'00:01:02',lvl:'WARN',src:'FW',msg:'Port scan blocked: 14 attempts from 185.234.x.x'},
+  {ts:'00:01:18',lvl:'INFO',src:'LOG',msg:'Log rotation: 2.1 MB archived'},
+  {ts:'00:01:44',lvl:'OK',src:'IDS',msg:'Signature database updated'},
+  {ts:'00:02:05',lvl:'WARN',src:'NODE',msg:'ZETA-4 latency >100ms — degraded'},
+  {ts:'00:02:31',lvl:'INFO',src:'NET',msg:'Heartbeat OK — 6 nodes responding'},
+];
+
+let activeFilter='ALL';
+function initLogs(){renderLogs()}
+function renderLogs(){
+  const tbl=document.getElementById('log-table');
+  while(tbl.rows.length>1)tbl.deleteRow(1);
+  allLogs.filter(l=>activeFilter==='ALL'||l.lvl===activeFilter).forEach(l=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td style="color:rgba(0,255,65,.5);white-space:nowrap">${l.ts}</td><td><span class="ltag ${l.lvl}">${l.lvl}</span></td><td style="color:rgba(0,255,65,.6)">${l.src}</td><td>${l.msg}</td>`;
+    tbl.appendChild(tr);
+  });
+}
+function filterLogs(f,btn){
+  activeFilter=f;
+  document.querySelectorAll('.lf-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');renderLogs();
+}
+
+/* ── TABS ── */
+function switchTab(id,btn){
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('pane-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+/* ── LOGOUT ── */
+function logout(){
+  [liveInterval,feedInterval,graphInterval,uptimeInterval].forEach(i=>clearInterval(i));
   document.getElementById('dashboard').classList.remove('active');
-  document.getElementById('username').value = '';
-  document.getElementById('password').value = '';
-  document.getElementById('load-log').innerHTML = '';
-  document.getElementById('login-screen').style.display = '';
+  document.getElementById('username').value='';
+  document.getElementById('password').value='';
+  document.getElementById('llog').innerHTML='';
+  document.getElementById('lbar').style.width='0%';
+  document.getElementById('lpct').textContent='0%';
+  document.getElementById('live-feed').innerHTML='<div class="feed-line">> system initialized — all nodes online</div>';
+  document.getElementById('term-out').innerHTML='';
+  document.getElementById('login-screen').style.display='';
+  // reset tabs
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+  document.getElementById('pane-live').classList.add('active');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab')[0].classList.add('active');
 }
 </script>
 </body>
